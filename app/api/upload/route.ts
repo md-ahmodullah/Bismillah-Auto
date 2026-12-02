@@ -1,36 +1,24 @@
 import { NextResponse } from 'next/server';
-import { put } from '@vercel/blob';
-import { isAdmin } from '@/lib/server';
+import { isAdmin, db, errorMessage } from '@/lib/server';
 
+// Product photos are stored in Neon (compressed by the dashboard before upload).
 export async function POST(request: Request) {
   if (!(await isAdmin())) {
     return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return NextResponse.json(
-      { error: 'Image storage is not connected yet. Create a Blob store in Vercel (Storage tab) and redeploy.' },
-      { status: 500 }
-    );
-  }
-
-  const form = await request.formData();
-  const image = form.get('image') as File | null;
-  if (!image || !image.size) return NextResponse.json({ error: 'No image provided.' }, { status: 400 });
-  if (!image.type.startsWith('image/')) return NextResponse.json({ error: 'File must be an image.' }, { status: 400 });
-  if (image.size > 4 * 1024 * 1024) return NextResponse.json({ error: 'Image is too large (max 4 MB).' }, { status: 413 });
-
   try {
-    const ext = image.type === 'image/png' ? 'png' : image.type === 'image/webp' ? 'webp' : 'jpg';
-    const blob = await put(`products/${Date.now()}.${ext}`, image, {
-      access: 'public',
-      contentType: image.type,
-      addRandomSuffix: true,
-    });
-    return NextResponse.json({ url: blob.url });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Image upload failed.' },
-      { status: 502 }
-    );
+    const form = await request.formData();
+    const image = form.get('image') as File | null;
+    if (!image || !image.size) return NextResponse.json({ error: 'No image provided.' }, { status: 400 });
+    if (!image.type.startsWith('image/')) return NextResponse.json({ error: 'File must be an image.' }, { status: 400 });
+    if (image.size > 3 * 1024 * 1024) return NextResponse.json({ error: 'Image is too large (max 3 MB).' }, { status: 413 });
+
+    const sql = await db();
+    const id = `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
+    const data = Buffer.from(await image.arrayBuffer()).toString('base64');
+    await sql`INSERT INTO images (id, content_type, data) VALUES (${id}, ${image.type}, ${data})`;
+    return NextResponse.json({ url: `/api/images/${id}` });
+  } catch (e) {
+    return NextResponse.json({ error: errorMessage(e) }, { status: 500 });
   }
 }
