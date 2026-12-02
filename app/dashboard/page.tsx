@@ -9,7 +9,7 @@ type Toast = { type: 'ok' | 'err'; text: string } | null;
 const ytThumb = (id: string) => `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
 
 /** Shrink phone photos before upload (keeps them well under Vercel's 4.5 MB request limit). */
-async function compressImage(file: File, maxSide = 1600, quality = 0.85): Promise<File> {
+async function compressImage(file: File, maxSide = 1200, quality = 0.8): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
   try {
     const bitmap = await createImageBitmap(file);
