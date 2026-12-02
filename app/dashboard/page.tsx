@@ -44,6 +44,7 @@ const ICONS = {
   close: 'M6 18L18 6M6 6l12 12',
   image: 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z',
   play: 'M8 5v14l11-7z',
+  globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a14.3 14.3 0 010 18M12 3a14.3 14.3 0 000 18',
 };
 
 const inputCls =
@@ -355,9 +356,14 @@ export default function DashboardPage() {
           <h1 className="text-lg font-bold leading-tight">Bismillah Auto</h1>
           <p className="text-xs text-white/75">Admin Dashboard</p>
         </div>
-        <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm bg-white/15 active:bg-white/25 px-3 py-2 rounded-lg">
-          <Icon d={ICONS.logout} className="w-4 h-4" /> Logout
-        </button>
+        <div className="flex items-center gap-2">
+          <a href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm bg-white text-[#0A7E7E] font-semibold active:bg-white/80 px-3 py-2 rounded-lg">
+            <Icon d={ICONS.globe} className="w-4 h-4" /> View website
+          </a>
+          <button onClick={handleLogout} aria-label="Logout" className="flex items-center gap-1.5 text-sm bg-white/15 active:bg-white/25 px-3 py-2 rounded-lg">
+            <Icon d={ICONS.logout} className="w-4 h-4" /> <span className="hidden min-[400px]:inline">Logout</span>
+          </button>
+        </div>
       </header>
 
       <main className="max-w-2xl mx-auto px-4 pt-5 pb-28">
