@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 import { neon } from '@neondatabase/serverless';
+import type { Product, Video } from './types';
 
 // Set ADMIN_EMAIL / ADMIN_PASSWORD (and optionally ADMIN_SECRET) in Vercel env vars.
 // The fallbacks keep the original login working until those are set.
@@ -107,4 +108,34 @@ export async function db() {
 
 export function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : 'Something went wrong.';
+}
+
+// ---------- Read helpers for the public pages (never throw) ----------
+export async function getProducts(): Promise<Product[]> {
+  try {
+    const sql = await db();
+    const rows = (await sql`SELECT * FROM products ORDER BY created_at DESC`) as {
+      id: string; name: string; description: string; price: string; image_url: string; created_at: string;
+    }[];
+    return rows.map((r) => ({
+      id: r.id, name: r.name, description: r.description, price: r.price,
+      imageUrl: r.image_url, createdAt: String(r.created_at),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getVideos(): Promise<Video[]> {
+  try {
+    const sql = await db();
+    const rows = (await sql`SELECT * FROM videos ORDER BY created_at DESC`) as {
+      id: string; title: string; url: string; youtube_id: string; created_at: string;
+    }[];
+    return rows.map((r) => ({
+      id: r.id, title: r.title, url: r.url, youtubeId: r.youtube_id, createdAt: String(r.created_at),
+    }));
+  } catch {
+    return [];
+  }
 }
