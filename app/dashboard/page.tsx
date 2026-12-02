@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Product, Video } from '@/lib/types';
+import { formatPrice, type Product, type Video } from '@/lib/types';
 
 type Tab = 'overview' | 'products' | 'videos';
 type Toast = { type: 'ok' | 'err'; text: string } | null;
@@ -402,7 +402,7 @@ export default function DashboardPage() {
                       <img src={p.imageUrl} alt="" className="w-12 h-12 rounded-lg object-cover bg-gray-100" />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium truncate">{p.name}</p>
-                        {p.price && <p className="text-sm text-[#0A7E7E]">{p.price}</p>}
+                        {p.price && <p className="text-sm text-[#0A7E7E]">{formatPrice(p.price)}</p>}
                       </div>
                     </div>
                   ))}
@@ -433,7 +433,7 @@ export default function DashboardPage() {
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="font-semibold text-base">{p.name}</h3>
-                      {p.price && <span className="shrink-0 text-[#0A7E7E] font-bold">{p.price}</span>}
+                      {p.price && <span className="shrink-0 text-[#0A7E7E] font-bold">{formatPrice(p.price)}</span>}
                     </div>
                     {p.description && <p className="text-sm text-gray-500 mt-1 line-clamp-3 whitespace-pre-line">{p.description}</p>}
                     <div className="grid grid-cols-2 gap-2 mt-4">
@@ -559,8 +559,11 @@ export default function DashboardPage() {
               <textarea value={pDesc} onChange={(e) => setPDesc(e.target.value)} rows={4} className={inputCls} placeholder="Short details about the product" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Price</label>
-              <input value={pPrice} onChange={(e) => setPPrice(e.target.value)} inputMode="decimal" className={inputCls} placeholder="e.g. ৳3,900" />
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Price (Taka)</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 font-semibold pointer-events-none">৳</span>
+                <input value={pPrice} onChange={(e) => setPPrice(e.target.value.replace(/[^\d.,]/g, ''))} inputMode="decimal" className={`${inputCls} pl-9`} placeholder="1850" />
+              </div>
             </div>
 
             {pError && <p className="text-red-600 text-sm bg-red-50 rounded-lg px-3 py-2">{pError}</p>}
