@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
-import { list, put } from '@vercel/blob';
+import { neon } from '@neondatabase/serverless';
 
 // Set ADMIN_EMAIL / ADMIN_PASSWORD (and optionally ADMIN_SECRET) in Vercel env vars.
 // The fallbacks keep the original login working until those are set.
@@ -53,26 +53,58 @@ export async function isAdmin() {
 }
 
 
-// Persistent JSON storage on Vercel Blob (Vercel's filesystem is read-only at runtime).
-export async function readJson<T>(name: string, fallback: T): Promise<T> {
-  try {
-    const { blobs } = await list({ prefix: name, limit: 1 });
-    const blob = blobs.find((b) => b.pathname === name);
-    if (!blob) return fallback;
-    const res = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return fallback;
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
+// ---------- Neon Postgres ----------
+// DATABASE_URL is added automatically when you connect Neon to the project in Vercel.
+let schemaReady: Promise<void> | null = null;
+
+export function getSql() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!url) {
+    throw new Error('Database is not connected yet. Connect Neon in Vercel (Storage tab) and redeploy.');
   }
+  return neon(url);
 }
 
-export async function writeJson(name: string, data: unknown) {
-  await put(name, JSON.stringify(data), {
-    access: 'public',
-    contentType: 'application/json',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    cacheControlMaxAge: 60,
-  });
+export function ensureSchema() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const sql = getSql();
+      await sql`CREATE TABLE IF NOT EXISTS products (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        price TEXT NOT NULL DEFAULT '',
+        image_url TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS videos (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL,
+        youtube_id TEXT NOT NULL UNIQUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS images (
+        id TEXT PRIMARY KEY,
+        content_type TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+    })().catch((e) => {
+      schemaReady = null;
+      throw e;
+    });
+  }
+  return schemaReady;
+}
+
+/** Returns a ready-to-use SQL client with tables created. */
+export async function db() {
+  await ensureSchema();
+  return getSql();
+}
+
+export function errorMessage(e: unknown) {
+  return e instanceof Error ? e.message : 'Something went wrong.';
 }
