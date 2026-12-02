@@ -1,6 +1,4 @@
 import { Metadata } from 'next';
-import fs from 'fs';
-import path from 'path';
 import { siteConfig, productData } from '../../public/data';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -8,23 +6,11 @@ import ProductGallery from '../components/ProductGallery';
 import ProductSpecs from '../components/ProductSpecs';
 import ProductFAQ from '../components/ProductFAQ';
 import PurchasePanel from '../components/PurchasePanel';
+import { getProducts } from '../../lib/server';
+import { formatPrice } from '../../lib/types';
 
-interface UploadedProduct {
-  id: string;
-  name: string;
-  imageUrl: string;
-  createdAt: string;
-}
-
-function getUploadedProducts(): UploadedProduct[] {
-  try {
-    const file = path.join(process.cwd(), 'data', 'products.json');
-    if (!fs.existsSync(file)) return [];
-    return JSON.parse(fs.readFileSync(file, 'utf-8'));
-  } catch {
-    return [];
-  }
-}
+// Always fetch fresh data so new products show up immediately.
+export const dynamic = 'force-dynamic';
 
 const product = productData.motolock;
 
@@ -108,8 +94,8 @@ const jsonLd = {
   ],
 };
 
-export default function ProductPage() {
-  const uploadedProducts = getUploadedProducts();
+export default async function ProductPage() {
+  const uploadedProducts = await getProducts();
   const hardcodedProducts = Object.values(productData);
   const hasAnyProduct = hardcodedProducts.length > 0 || uploadedProducts.length > 0;
 
@@ -242,10 +228,14 @@ export default function ProductPage() {
                         />
                       </div>
                       <div className="p-6 flex flex-col flex-1">
-                        {p.name && (
-                          <h3 className="text-xl font-bold text-gray-900 mb-4">{p.name}</h3>
+                        <h3 className="text-xl font-bold text-gray-900 mb-2">{p.name}</h3>
+                        {p.description && (
+                          <p className="text-gray-600 text-sm mb-4 line-clamp-3 whitespace-pre-line">{p.description}</p>
                         )}
                         <div className="flex-1" />
+                        {p.price && (
+                          <span className="text-2xl font-bold text-[#0A7E7E]">{formatPrice(p.price)}</span>
+                        )}
                         <a
                           href={`tel:${siteConfig.phone}`}
                           className="inline-flex items-center justify-center w-full px-5 py-3 bg-[#0A7E7E] text-white font-semibold rounded-lg hover:bg-[#0A7E7E]/90 transition-all duration-300 text-sm mt-4"
