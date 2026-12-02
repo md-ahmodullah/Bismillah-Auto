@@ -6,6 +6,9 @@ import Testimonials from './components/Testimonials';
 import Stats from './components/Stats';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ProductsSection from './components/ProductsSection';
+import VideosSection from './components/VideosSection';
+import { getProducts, getVideos } from '../lib/server';
 
 export const metadata: Metadata = {
   title: `${seoKeywords.primary} | ${siteConfig.name}`,
@@ -70,7 +73,11 @@ const jsonLd = {
   },
 };
 
-export default function Home() {
+// Always fetch fresh data so new products/videos show up immediately.
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const [products, videos] = await Promise.all([getProducts(), getVideos()]);
   return (
     <>
       <script
@@ -81,6 +88,8 @@ export default function Home() {
         <Navbar />
         <main>
           <Hero />
+          <ProductsSection products={products} />
+          <VideosSection videos={videos} />
           <Features />
           <Testimonials />
           <Stats />
