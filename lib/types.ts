@@ -36,3 +36,14 @@ export function extractYouTubeId(input: string): string | null {
     return null;
   }
 }
+
+/** Shows a price with the Taka sign, e.g. "1850" -> "৳1,850". Strips any $, Tk, ৳ the admin typed. */
+export function formatPrice(price?: string | number | null): string {
+  if (price === null || price === undefined) return '';
+  const raw = String(price).trim();
+  if (!raw) return '';
+  const cleaned = raw.replace(/[৳$€£]|tk\.?|taka|bdt|usd/gi, '').trim();
+  const num = Number(cleaned.replace(/,/g, ''));
+  if (cleaned && !Number.isNaN(num)) return `৳${num.toLocaleString('en-US')}`;
+  return `৳${cleaned}`;
+}
